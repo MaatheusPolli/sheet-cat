@@ -1,0 +1,42 @@
+﻿# Ignorar planejamentos locais
+planejamento.md
+Catalogo-ideias.md
+Curriculo.md
+anotacoes.md
+*linkedin*.md
+
+# Ignorar variáveis de ambiente
+.env
+.env.*
+
+# Ignorar dependências
+node_modules/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Ignorar build
+dist/
+build/
+.next/
+out/
+coverage/
+*.tgz
+*.tmp
+.tmp/
+
+# Ignorar logs
+*.log
+logs/
+
+# Ignorar IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Ignorar OS
+.DS_Store
+Thumbs.db
+docs/post-linkedin.md

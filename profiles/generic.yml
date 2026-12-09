@@ -1,0 +1,31 @@
+# Perfil genérico: aceita os nomes de coluna mais comuns em planilhas brasileiras.
+# Os apelidos são comparados sem acento, sem caixa e sem pontuação
+# ("Cód. Produto" == "cod produto" == "COD_PRODUTO").
+name: generic
+description: JSON genérico com o modelo canônico do SheetCat
+output: json
+units:
+  weight: kg
+  length: cm
+required: [sku, name, price]
+columns:
+  sku: [SKU, Código, Codigo, Cod, Cód. Produto, Cod. Produto, Código do Produto, Referência, Ref, RefId, Código SKU, ID SKU]
+  parent_sku: [SKU Pai, Código Pai, Cod Pai, Produto Pai, Referência Pai, Parent SKU, Agrupador]
+  name: [Nome, Nome do Produto, Produto, Título, Titulo, Descrição Curta, Title, Product Name]
+  description: [Descrição, Descricao, Descrição Longa, Descrição Completa, Detalhes, Description]
+  brand: [Marca, Fabricante, Brand]
+  category: [Categoria, Departamento, Seção, Category]
+  price: [Preço, Preco, Preço de Venda, Preço Venda, Preço Por, Valor, Valor de Venda, Price, Sale Price]
+  list_price: [Preço de Lista, Preço De, Preço Cheio, Preço Original, Preço Sugerido, List Price, Compare At Price]
+  cost_price: [Custo, Preço de Custo, Valor de Custo, Cost, Cost Price]
+  stock: [Estoque, Quantidade, Qtd, Qtde, Saldo, Estoque Disponível, Stock, Inventory]
+  ean: [EAN, EAN13, EAN-13, GTIN, Código de Barras, Cod Barras, Barcode]
+  ncm: [NCM, Código NCM, Classificação Fiscal]
+  weight_kg: [Peso, Peso (kg), Peso Bruto, Peso Líquido, Weight]
+  height_cm: [Altura, Altura (cm), Height]
+  width_cm: [Largura, Largura (cm), Width]
+  length_cm: [Comprimento, Comprimento (cm), Profundidade, Length, Depth]
+  active: [Ativo, Status, Situação, Habilitado, Visível, Active, Enabled]
+  color: [Cor, Color, Colour]
+  size: [Tamanho, Tam, Numeração, Size]
+  images: [Imagens, Imagem, Fotos, Foto, URL Imagem, Images, Image URL]

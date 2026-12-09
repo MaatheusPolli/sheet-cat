@@ -1,0 +1,4 @@
+SKU,SKU Pai,Nome,Descrição,Marca,Categoria,Preço,Preço de Lista,Estoque,EAN,NCM,Peso,Altura,Largura,Comprimento,Ativo,Cor,Tamanho,Imagens
+CAM-001-P,CAM-001,Camiseta Básica,Camiseta 100% algodão,Malha & Cia,Roupas > Camisetas,49.90,69.90,10,7891000100103,61091000,0.2,2,30,40,true,Azul,P,https://cdn.exemplo.com/cam-001-azul.jpg|https://cdn.exemplo.com/cam-001-costas.jpg
+CAM-001-M,CAM-001,Camiseta Básica,Camiseta 100% algodão,Malha & Cia,Roupas > Camisetas,49.90,69.90,8,7891000100110,61091000,0.22,2,32,42,true,Azul,M,https://cdn.exemplo.com/cam-001-azul.jpg
+CAN-010,,Caneca Esmaltada 350ml,Caneca de ágata,Casa Boa,Casa > Cozinha,35.00,,42,7891000100202,73239900,0.35,10,9,9,true,,,

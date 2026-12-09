@@ -1,0 +1,436 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > XLSX → JSON no stdout 1`] = `
+[
+  {
+    "active": true,
+    "brand": "Trilha",
+    "ean": "7891000800102",
+    "name": "Mochila Urbana",
+    "ncm": "42029200",
+    "price": 199.9,
+    "sku": "XL-001",
+    "stock": 5,
+    "weight_kg": 1.234,
+  },
+  {
+    "active": true,
+    "brand": "Gelado",
+    "ean": "7891000800201",
+    "name": "Squeeze 750ml",
+    "ncm": "39241000",
+    "price": 25,
+    "sku": "XL-002",
+    "stock": 40,
+    "weight_kg": 0.15,
+  },
+]
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > perfil Tray com relatório JSON > catalogo 1`] = `
+[
+  {
+    "Product": {
+      "available": 1,
+      "brand": "Veloz",
+      "category_name": "Calçados > Tênis",
+      "description": "Tênis leve; ideal para corrida",
+      "height": 12,
+      "length": 32,
+      "name": "Tênis Corrida Pro",
+      "ncm": "64041100",
+      "price": 1499.9,
+      "promotional_price": 1299.9,
+      "reference": "TEN-100",
+      "stock": 3,
+      "weight": 850,
+      "width": 20,
+    },
+    "Variants": [
+      {
+        "Variant": {
+          "Sku": [
+            {
+              "type": "Cor",
+              "value": "Preto",
+            },
+            {
+              "type": "Tamanho",
+              "value": "38",
+            },
+          ],
+          "ean": "7891000200384",
+          "height": 12,
+          "length": 32,
+          "price": 1499.9,
+          "promotional_price": 1299.9,
+          "reference": "TEN-100-38",
+          "stock": 3,
+          "weight": 850,
+          "width": 20,
+        },
+      },
+      {
+        "Variant": {
+          "Sku": [
+            {
+              "type": "Cor",
+              "value": "Preto",
+            },
+            {
+              "type": "Tamanho",
+              "value": "39",
+            },
+          ],
+          "ean": "7891000200391",
+          "height": 12,
+          "length": 32,
+          "price": 1499.9,
+          "promotional_price": 1299.9,
+          "reference": "TEN-100-39",
+          "stock": 0,
+          "weight": 860,
+          "width": 20,
+        },
+      },
+    ],
+  },
+  {
+    "Product": {
+      "available": 1,
+      "brand": "Veloz",
+      "category_name": "Roupas > Meias",
+      "ean": "7891000600108",
+      "height": 1,
+      "length": 20,
+      "name": "Meia Esportiva",
+      "ncm": "61159500",
+      "price": 19.9,
+      "reference": "MEI-600",
+      "stock": 100,
+      "weight": 50,
+      "width": 10,
+    },
+  },
+]
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > perfil Tray com relatório JSON > relatorio 1`] = `
+[
+  {
+    "campo": "ean",
+    "codigo": "invalid_ean",
+    "coluna": "Código de Barras",
+    "linha": 5,
+    "motivo": ""789100" não é um EAN-13 válido (13 dígitos esperados, encontrados 6)",
+    "severidade": "erro",
+    "sku": "TEN-100-40",
+    "valor": "789100",
+  },
+  {
+    "campo": "ean",
+    "codigo": "invalid_ean",
+    "coluna": "Código de Barras",
+    "linha": 6,
+    "motivo": ""7891000300401" não é um EAN-13 válido (dígito verificador deveria ser 4)",
+    "severidade": "erro",
+    "sku": "BOL-200",
+    "valor": "7891000300401",
+  },
+  {
+    "campo": "ncm",
+    "codigo": "invalid_ncm",
+    "coluna": "NCM",
+    "linha": 6,
+    "motivo": ""950662" não é um NCM válido (8 dígitos esperados, encontrados 6)",
+    "severidade": "erro",
+    "sku": "BOL-200",
+    "valor": "9506.62",
+  },
+  {
+    "campo": "price",
+    "codigo": "negative_price",
+    "coluna": "Preço Venda",
+    "linha": 8,
+    "motivo": "preço não pode ser negativo (-10,00)",
+    "severidade": "erro",
+    "sku": "GAR-300",
+    "valor": "-10,00",
+  },
+  {
+    "campo": "active",
+    "codigo": "invalid_format",
+    "coluna": "Situação",
+    "linha": 8,
+    "motivo": ""talvez" não é um valor booleano (use sim/não, 1/0, true/false)",
+    "severidade": "erro",
+    "sku": "GAR-300",
+    "valor": "talvez",
+  },
+  {
+    "campo": "name",
+    "codigo": "required",
+    "coluna": "Nome do Produto",
+    "linha": 9,
+    "motivo": "nome é obrigatório e está vazio",
+    "severidade": "erro",
+    "sku": "MOC-400",
+    "valor": "",
+  },
+  {
+    "campo": "price",
+    "codigo": "invalid_format",
+    "coluna": "Preço Venda",
+    "linha": 9,
+    "motivo": ""dez reais" não é um preço válido (ex.: 1.234,56)",
+    "severidade": "erro",
+    "sku": "MOC-400",
+    "valor": "dez reais",
+  },
+  {
+    "campo": "sku",
+    "codigo": "required",
+    "coluna": "Cód. Produto",
+    "linha": 10,
+    "motivo": "SKU é obrigatório e está vazio",
+    "severidade": "erro",
+    "sku": "",
+    "valor": "",
+  },
+  {
+    "campo": "ean",
+    "codigo": "invalid_format",
+    "coluna": "Código de Barras",
+    "linha": 11,
+    "motivo": ""7,89100E+12" está em notação científica e perdeu dígitos; formate a coluna como texto",
+    "severidade": "erro",
+    "sku": "LUV-500",
+    "valor": "7,89100E+12",
+  },
+  {
+    "campo": "list_price",
+    "codigo": "list_price_below_price",
+    "coluna": "Preço De",
+    "linha": 12,
+    "motivo": "preço de lista (15,00) menor que o preço de venda (19,90)",
+    "severidade": "aviso",
+    "sku": "MEI-600",
+    "valor": "15,00",
+  },
+  {
+    "campo": "sku",
+    "codigo": "duplicate_sku",
+    "coluna": "Cód. Produto",
+    "linha": 13,
+    "motivo": "SKU "BOL-200" duplicado (primeira ocorrência na linha 6)",
+    "severidade": "erro",
+    "sku": "BOL-200",
+    "valor": "BOL-200",
+  },
+  {
+    "campo": "weight_kg",
+    "codigo": "invalid_format",
+    "coluna": "Peso",
+    "linha": 13,
+    "motivo": ""abc" não é um peso válido (ex.: 1,5 kg ou 1500g)",
+    "severidade": "erro",
+    "sku": "BOL-200",
+    "valor": "abc",
+  },
+]
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > perfil VTEX 1`] = `
+[
+  {
+    "BrandName": "Veloz",
+    "CategoryPath": "Calçados/Tênis",
+    "Description": "Tênis leve; ideal para corrida",
+    "IsActive": true,
+    "Name": "Tênis Corrida Pro",
+    "RefId": "TEN-100",
+    "Skus": [
+      {
+        "Ean": "7891000200384",
+        "IsActive": true,
+        "ListPrice": 1499.9,
+        "Name": "Tênis Corrida Pro - Preto / 38",
+        "PackagedHeight": 12,
+        "PackagedLength": 32,
+        "PackagedWeightKg": 850,
+        "PackagedWidth": 20,
+        "Price": 1299.9,
+        "RefId": "TEN-100-38",
+        "Specifications": [
+          {
+            "Name": "Cor",
+            "Value": "Preto",
+          },
+          {
+            "Name": "Tamanho",
+            "Value": "38",
+          },
+        ],
+        "Stock": 3,
+      },
+      {
+        "Ean": "7891000200391",
+        "IsActive": true,
+        "ListPrice": 1499.9,
+        "Name": "Tênis Corrida Pro - Preto / 39",
+        "PackagedHeight": 12,
+        "PackagedLength": 32,
+        "PackagedWeightKg": 860,
+        "PackagedWidth": 20,
+        "Price": 1299.9,
+        "RefId": "TEN-100-39",
+        "Specifications": [
+          {
+            "Name": "Cor",
+            "Value": "Preto",
+          },
+          {
+            "Name": "Tamanho",
+            "Value": "39",
+          },
+        ],
+        "Stock": 0,
+      },
+    ],
+    "TaxCode": "64041100",
+  },
+  {
+    "BrandName": "Veloz",
+    "CategoryPath": "Roupas/Meias",
+    "IsActive": true,
+    "Name": "Meia Esportiva",
+    "RefId": "MEI-600",
+    "Skus": [
+      {
+        "Ean": "7891000600108",
+        "IsActive": true,
+        "ListPrice": 15,
+        "Name": "Meia Esportiva",
+        "PackagedHeight": 1,
+        "PackagedLength": 20,
+        "PackagedWeightKg": 50,
+        "PackagedWidth": 10,
+        "Price": 19.9,
+        "RefId": "MEI-600",
+        "Specifications": [
+          {
+            "Name": "Cor",
+            "Value": "Branco",
+          },
+          {
+            "Name": "Tamanho",
+            "Value": "Único",
+          },
+        ],
+        "Stock": 100,
+      },
+    ],
+    "TaxCode": "61159500",
+  },
+]
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > perfil genérico, JSON agrupado e relatório CSV > catalogo 1`] = `
+[
+  {
+    "active": true,
+    "brand": "Veloz",
+    "category": "Calçados > Tênis",
+    "description": "Tênis leve; ideal para corrida",
+    "name": "Tênis Corrida Pro",
+    "ncm": "64041100",
+    "sku": "TEN-100",
+    "variations": [
+      {
+        "active": true,
+        "brand": "Veloz",
+        "category": "Calçados > Tênis",
+        "color": "Preto",
+        "description": "Tênis leve; ideal para corrida",
+        "ean": "7891000200384",
+        "height_cm": 12,
+        "length_cm": 32,
+        "list_price": 1499.9,
+        "name": "Tênis Corrida Pro",
+        "ncm": "64041100",
+        "parent_sku": "TEN-100",
+        "price": 1299.9,
+        "size": "38",
+        "sku": "TEN-100-38",
+        "stock": 3,
+        "weight_kg": 0.85,
+        "width_cm": 20,
+      },
+      {
+        "active": true,
+        "brand": "Veloz",
+        "category": "Calçados > Tênis",
+        "color": "Preto",
+        "description": ""Tênis leve"
+com amortecimento",
+        "ean": "7891000200391",
+        "height_cm": 12,
+        "length_cm": 32,
+        "list_price": 1499.9,
+        "name": "Tênis Corrida Pro",
+        "ncm": "64041100",
+        "parent_sku": "TEN-100",
+        "price": 1299.9,
+        "size": "39",
+        "sku": "TEN-100-39",
+        "stock": 0,
+        "weight_kg": 0.86,
+        "width_cm": 20,
+      },
+    ],
+  },
+  {
+    "active": true,
+    "brand": "Veloz",
+    "category": "Roupas > Meias",
+    "color": "Branco",
+    "ean": "7891000600108",
+    "height_cm": 1,
+    "length_cm": 20,
+    "list_price": 15,
+    "name": "Meia Esportiva",
+    "ncm": "61159500",
+    "price": 19.9,
+    "size": "Único",
+    "sku": "MEI-600",
+    "stock": 100,
+    "weight_kg": 0.05,
+    "width_cm": 10,
+  },
+]
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > perfil genérico, JSON agrupado e relatório CSV > relatorio 1`] = `
+"linha,sku,campo,coluna,valor,severidade,codigo,motivo
+5,TEN-100-40,ean,Código de Barras,789100,erro,invalid_ean,"""789100"" não é um EAN-13 válido (13 dígitos esperados, encontrados 6)"
+6,BOL-200,ean,Código de Barras,7891000300401,erro,invalid_ean,"""7891000300401"" não é um EAN-13 válido (dígito verificador deveria ser 4)"
+6,BOL-200,ncm,NCM,9506.62,erro,invalid_ncm,"""950662"" não é um NCM válido (8 dígitos esperados, encontrados 6)"
+8,GAR-300,price,Preço Venda,"'-10,00",erro,negative_price,"preço não pode ser negativo (-10,00)"
+8,GAR-300,active,Situação,talvez,erro,invalid_format,"""talvez"" não é um valor booleano (use sim/não, 1/0, true/false)"
+9,MOC-400,name,Nome do Produto,,erro,required,nome é obrigatório e está vazio
+9,MOC-400,price,Preço Venda,dez reais,erro,invalid_format,"""dez reais"" não é um preço válido (ex.: 1.234,56)"
+10,,sku,Cód. Produto,,erro,required,SKU é obrigatório e está vazio
+11,LUV-500,ean,Código de Barras,"7,89100E+12",erro,invalid_format,"""7,89100E+12"" está em notação científica e perdeu dígitos; formate a coluna como texto"
+12,MEI-600,list_price,Preço De,"15,00",aviso,list_price_below_price,"preço de lista (15,00) menor que o preço de venda (19,90)"
+13,BOL-200,sku,Cód. Produto,BOL-200,erro,duplicate_sku,"SKU ""BOL-200"" duplicado (primeira ocorrência na linha 6)"
+13,BOL-200,weight_kg,Peso,abc,erro,invalid_format,"""abc"" não é um peso válido (ex.: 1,5 kg ou 1500g)"
+"
+`;
+
+exports[`convert: planilha suja → catálogo + relatório (snapshot) > planilha limpa → CSV (formato inferido pela extensão) 1`] = `
+"sku,parent_sku,name,description,brand,category,price,list_price,cost_price,stock,ean,ncm,weight_kg,height_cm,width_cm,length_cm,active,color,size,images
+CAM-001-P,CAM-001,Camiseta Básica,Camiseta 100% algodão,Malha & Cia,Roupas > Camisetas,49.9,69.9,,10,7891000100103,61091000,0.2,2,30,40,true,Azul,P,https://cdn.exemplo.com/cam-001-azul.jpg|https://cdn.exemplo.com/cam-001-costas.jpg
+CAM-001-M,CAM-001,Camiseta Básica,Camiseta 100% algodão,Malha & Cia,Roupas > Camisetas,49.9,69.9,,8,7891000100110,61091000,0.22,2,32,42,true,Azul,M,https://cdn.exemplo.com/cam-001-azul.jpg
+CAN-010,,Caneca Esmaltada 350ml,Caneca de ágata,Casa Boa,Casa > Cozinha,35,,,42,7891000100202,73239900,0.35,10,9,9,true,,,
+"
+`;

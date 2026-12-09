@@ -1,0 +1,2 @@
+bin/sheet-cat.js text eol=lf
+tests/fixtures/*.tsv whitespace=-blank-at-eol

@@ -1,0 +1,20 @@
+# Perfil Tray: saída no formato da API de produtos/variações da Tray.
+# price = preço cheio, promotional_price = preço "por" (derivado de preço de lista).
+name: tray
+extends: generic
+description: Catálogo Tray (API de produtos) — com variações, peso em gramas
+output: tray
+group_by: parent_sku
+required: [sku, name, price, ncm]
+columns:
+  sku: [Referência, Referencia, reference, SKU, Código]
+  name: [Nome do Produto, Nome, Produto, name]
+  price: [Preço Venda, Preço, Preco, price]
+  list_price: [Preço De, Preço de Lista, Preço Cheio]
+  cost_price: [Preço de Custo, Custo, cost_price]
+  stock: [Estoque, stock, Quantidade]
+  brand: [Marca, brand]
+  category: [Categoria, category_name]
+  images: [Imagens, picture_source_1, Foto]
+defaults:
+  active: true

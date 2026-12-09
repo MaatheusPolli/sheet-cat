@@ -52,6 +52,6 @@ jobs:
       - name: CSV, 100 mil linhas, limite 300 MB
         run: npm run bench -- --rows 100000 --limit 300
       - name: CSV agrupando variações, limite 300 MB
-        run: node --import tsx benchmarks/large-file.bench.ts --rows 100000 --limit 300 --group
+        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --group
       - name: XLSX, 100 mil linhas, limite 300 MB
-        run: node --import tsx benchmarks/large-file.bench.ts --rows 100000 --limit 300 --format xlsx
+        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --format xlsx

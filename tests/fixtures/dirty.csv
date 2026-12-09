@@ -1,0 +1,13 @@
+Cód. Produto;SKU Pai;Nome do Produto;Marca;Categoria;Preço Venda;Preço De;Qtde;Código de Barras;NCM;Peso;Altura;Largura;Comprimento;Situação;Cor;Tamanho;Descrição
+  TEN-100-38 ;TEN-100;Tênis  Corrida   Pro;Veloz;Calçados > Tênis;"R$ 1.299,90";"R$ 1.499,90";3;7891000200384;6404.11.00;850g;12;20;32;sim;Preto;38;"Tênis leve; ideal para corrida"
+TEN-100-39;TEN-100;Tênis Corrida Pro;Veloz;Calçados > Tênis;"1.299,90";"1.499,90";0;7891000200391;64041100;"0,86 kg";12;20;32;S;Preto;39;"""Tênis leve""
+com amortecimento"
+TEN-100-40;TEN-100;Tênis Corrida Pro;Veloz;Calçados > Tênis;"1.299,90";;2;789100;64041100;"0,9";12;20;32;sim;Preto;40;
+BOL-200;;Bola de Futebol;Gol;Esportes;"89,9";;15;7891000300401;9506.62;"0,45";22;22;22;1;;;
+
+GAR-300;;Garrafa Térmica 1L;Gelado;Casa > Cozinha;"-10,00";;7;7891000400500;96170010;"0,5";30;9;9;talvez;;;
+MOC-400;;;Trilha;Esportes;dez reais;;4;;42029200;"1,2 kg";50;30;20;não;;;
+;;Produto sem código;X;Diversos;"10,00";;1;;12345678;"0,1";1;1;1;sim;;;
+LUV-500;;Luva de Goleiro;Gol;Esportes;"120,00";;9;"7,89100E+12";61169900;"0,3";5;15;25;sim;;;
+MEI-600;;Meia Esportiva;Veloz;Roupas > Meias;"19,90";"15,00";100;7891000600108;61159500;50 g;1;10;20;sim;Branco;Único;
+BOL-200;;Bola de Futebol (dup);Gol;Esportes;"89,90";;5;;95066200;abc;22;22;22;sim;;;

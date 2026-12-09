@@ -94,7 +94,7 @@ sheet-cat convert produtos.csv --map cliente-x.yml --out catalogo.json
 | `--encoding`, `--delimiter` | forçam o que normalmente é detectado no CSV |
 | `-q, --quiet` | sem progresso nem resumo |
 
-Arquivos de saída são gravados de forma **atômica** (temporário + rename): uma execução interrompida ou barrada pelo `--strict` nunca deixa um catálogo pela metade nem destrói o anterior.
+Cada arquivo é gravado por completo em um temporário antes de ser publicado. Sem `--force`, a criação usa um link físico no mesmo volume e falha se outro processo já tiver criado o destino. Com `--force`, a substituição usa rename. O catálogo e o relatório são publicados separadamente. O `--strict` preserva o catálogo anterior quando há erros de validação.
 
 ## Perfis
 
@@ -258,7 +258,7 @@ CAM-001-P,CAM-001,Camiseta Básica,,Malha & Cia,Roupas > Camisetas,49.9,69.9,,10
 | 13 | BOL-200 | sku | Cód. Produto | BOL-200 | erro | duplicate_sku | SKU "BOL-200" duplicado (primeira ocorrência na linha 6) |
 | 12 | MEI-600 | list_price | Preço De | 15,00 | aviso | list_price_below_price | preço de lista (15,00) menor que o preço de venda (19,90) |
 
-`linha` é a linha do arquivo original (1 = cabeçalho), então dá para abrir a planilha e ir direto ao ponto. `valor` é o conteúdo cru da célula, antes da normalização.
+`linha` é a linha física do arquivo original. No JSON, `valor` contém o texto antes da normalização. No CSV, campos de texto que podem ser interpretados como fórmulas recebem um apóstrofo inicial. A mesma proteção vale para catálogos CSV.
 
 ## Exit codes e uso em CI
 
@@ -301,7 +301,7 @@ Peças menores também são públicas: `normalizePrice`, `normalizeWeight`, `isV
 
 ## Desempenho
 
-Streaming de ponta a ponta: nenhuma etapa carrega o arquivo inteiro. O benchmark (`npm run bench`) gera 100 mil linhas, converte com o **binário real** e mede o pico de memória do processo pelo sistema operacional; a CI falha se passar de 300 MB.
+O pipeline lê e escreve por streaming. A validação de unicidade retém os SKUs já vistos, o leitor XLSX pode manter strings compartilhadas em cache e usar arquivos temporários, e o agrupamento acumula os produtos válidos. O benchmark (`npm run bench`) gera 100 mil linhas, converte com o **binário real** e mede o pico RSS. O job de CI verifica o limite de 300 MiB em CSV, CSV agrupado e XLSX.
 
 | Cenário (100 mil linhas, 18 colunas) | Tempo | Pico RSS | Pico heap |
 |---------------------------------------|------:|---------:|----------:|
@@ -311,7 +311,7 @@ Streaming de ponta a ponta: nenhuma etapa carrega o arquivo inteiro. O benchmark
 
 O heap real retido é pequeno (o processo completa com `--max-old-space-size=48`); os picos maiores são coleta de lixo preguiçosa do V8. Agrupar variações exige guardar os produtos válidos até o fim, por isso usa mais memória. Medido em um container Linux, Node 22.
 
-> O leitor streaming do `exceljs` tem dois bugs que o SheetCat corrige (ambos com teste de regressão):
+> O leitor streaming do `exceljs` usa dois ajustes de compatibilidade cobertos por testes:
 > - corrompe caracteres acentuados que caem na fronteira entre dois pedaços do arquivo (`"não"` → `"n��o"`) — o UTF-8 é decodificado antes do parser XML;
 > - o `unzipper` que ele usa sinaliza o fim do zip antes de entregar as últimas entradas, que são perdidas de forma intermitente (em arquivos com `xl/workbook.xml` no fim, cerca de metade das leituras falhava) — só o fim real do stream é repassado.
 
@@ -341,9 +341,9 @@ CLI (commander + @clack/prompts)
 ## Desenvolvimento
 
 ```bash
-npm install
+npm ci
 npm test               # vitest (unit, integração com snapshot, CLI em processo e via execa)
-npm run coverage       # mínimo de 85% (atual: ~97% statements)
+npm run coverage       # mínimo de 85% em cada métrica
 npm run typecheck
 npm run build          # tsup → dist/ (ESM)
 npm run bench          # benchmark de memória, 100 mil linhas
@@ -360,13 +360,9 @@ npm run dev -- inspect tests/fixtures/dirty.csv
 
 ## Status
 
-Implementado (CLI `convert`, `validate`, `inspect` e `init-profile`, com benchmarks).
+A CLI inclui os quatro comandos, perfis YAML, auto-map, normalização, validação, agrupamento, quatro formatos de catálogo e relatórios CSV e JSON. A demo acompanha o código. A CI contém testes com cobertura, instalação do pacote gerado por `npm pack` e três cenários de benchmark.
 
-Pendências conhecidas:
-
-- publicar no npm
-- benchmark de 100 mil linhas na CI
-- GIF do terminal
+A publicação no npm e a divulgação externa ficam para uma decisão futura. A instalação da cópia de desenvolvimento usa o lockfile. Ao instalar o tarball em outro projeto, o npm resolve as dependências desse projeto e aplica os overrides do pacote raiz.
 
 ## Licença
 

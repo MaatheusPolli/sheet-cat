@@ -1,0 +1,24 @@
+# Perfil VTEX: saída no formato da Catalog API (produto + SKUs).
+# Marca e categoria saem por nome (BrandName/CategoryPath); a resolução de IDs
+# acontece no envio para a API (fora do escopo da v1).
+name: vtex
+extends: generic
+description: Catálogo VTEX (Catalog API) — produtos com SKUs, peso em gramas
+output: vtex
+group_by: parent_sku
+required: [sku, name, price, brand, category]
+columns:
+  sku: [_IDSKU, _CódigoReferênciaSKU, SKU, Código SKU, RefId, Código, Cod. Produto]
+  parent_sku: [_CódigoReferênciaProduto, _IDProduto, SKU Pai, Código Pai, Produto Pai]
+  name: [_NomeProduto, _NomeSKU, Nome, Nome do Produto, Produto]
+  description: [_DescriçãoProduto, Descrição, Descricao]
+  brand: [_Marca, Marca, Fabricante]
+  category: [_Categoria, Categoria, Departamento]
+  ean: [_EANSKU, EAN, GTIN, Código de Barras]
+  weight_kg: [_Peso, Peso]
+  height_cm: [_Altura, Altura]
+  width_cm: [_Largura, Largura]
+  length_cm: [_Comprimento, Comprimento]
+  active: [_SKUAtivo, _ProdutoAtivo, Ativo, Status]
+defaults:
+  active: true
