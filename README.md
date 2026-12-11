@@ -34,6 +34,7 @@ Toda migração ou carga inicial de e-commerce começa com uma planilha do clien
 - [Desempenho](#desempenho)
 - [Arquitetura](#arquitetura)
 - [Desenvolvimento](#desenvolvimento)
+- [Versionamento e builds](#versionamento-e-builds)
 
 ## Instalação
 
@@ -75,6 +76,7 @@ sheet-cat convert produtos.csv --map cliente-x.yml --out catalogo.json
 | `convert <planilha>` | Lê, mapeia, normaliza, valida e grava o catálogo (stdout ou `--out`). |
 | `validate <planilha>` | Só valida. Exit `1` se houver erros (com `--strict`, avisos também). `--json` imprime o resumo em JSON. |
 | `inspect <planilha>` | Mostra formato, encoding, delimitador, abas, colunas → campos e uma amostra (`-n`). `--json` disponível. |
+| `compare <anterior> <atual>` | Compara catálogos canônicos JSON, NDJSON ou JSON Lines por SKU. `--json` gera saída estruturada. |
 | `init-profile [arquivo]` | Cria um perfil YAML; com `--from <planilha>` já sugere o mapeamento das colunas. |
 
 ### Opções principais do `convert`
@@ -84,7 +86,7 @@ sheet-cat convert produtos.csv --map cliente-x.yml --out catalogo.json
 | `-m, --map <perfil>` | `generic` (padrão), `vtex`, `tray` ou caminho de um `.yml` |
 | `--auto-map` | mapeia colunas por similaridade e pede confirmação das ambíguas (`-y` aceita tudo) |
 | `-o, --out <arquivo>` | saída (padrão: stdout, para usar em pipe) |
-| `-f, --format <fmt>` | `json`, `csv`, `vtex`, `tray` (padrão: o do perfil; `.csv` no `--out` vira CSV no perfil genérico) |
+| `-f, --format <fmt>` | `json`, `ndjson`, `csv`, `vtex`, `tray`. Com perfil de saída JSON, a extensão de `--out` permite inferir CSV ou NDJSON. |
 | `-r, --report <arquivo>` | relatório de erros `.csv` ou `.json` |
 | `--group-by [campo]` / `--no-group-by` | agrupa variações por SKU pai (ou outro campo) |
 | `--dry-run` | processa tudo e não grava nenhum arquivo |
@@ -92,11 +94,32 @@ sheet-cat convert produtos.csv --map cliente-x.yml --out catalogo.json
 | `--force` | permite sobrescrever arquivos existentes (sem ele, o SheetCat se recusa) |
 | `--sheet <aba>` | aba do XLSX por nome ou número (padrão: a primeira) |
 | `--encoding`, `--delimiter` | forçam o que normalmente é detectado no CSV |
+| `--check-columns` | rejeita registros CSV e TSV com contagem de campos diferente do cabeçalho. Também funciona com `validate`. |
 | `-q, --quiet` | sem progresso nem resumo |
 
 Cada arquivo é gravado por completo em um temporário antes de ser publicado. Sem `--force`, a criação usa um link físico no mesmo volume e falha se outro processo já tiver criado o destino. Com `--force`, a substituição usa rename. O catálogo e o relatório são publicados separadamente. O `--strict` preserva o catálogo anterior quando há erros de validação.
 
+### Comparar catálogos
+
+```bash
+sheet-cat convert produtos.xlsx --out atual.ndjson
+sheet-cat compare anterior.json atual.ndjson --json --fail-on-diff
+```
+
+Gere as entradas com `convert --format json` ou `convert --format ndjson`. NDJSON usa um objeto JSON por linha, com extensão `.ndjson` ou `.jsonl`. O comando compara os campos canônicos pelo SKU e aceita produtos agrupados. Cada variação herda os dados comuns do grupo e é comparada pelo próprio SKU. O JSON devolve `added`, `removed`, `changed` (SKU e campos alterados) e `unchanged` (contagem). SKUs duplicados e entradas fora do modelo canônico retornam código `2`. Use `--fail-on-diff` para retornar código `1` quando houver diferenças.
+
+O `compare` lê NDJSON registro a registro e informa a linha física em caso de erro. A comparação guarda os produtos ainda sem par do catálogo anterior, os SKUs já lidos no catálogo atual e as diferenças encontradas. O formato JSON em array é lido por inteiro.
+
+Use `--details` para ver os valores anteriores e atuais dos campos alterados. Com `--json --details`, cada SKU em `changed` recebe uma lista `changes` com `field`, `before` e `after`. Valores ausentes aparecem como `null`. Números, booleanos, textos e listas preservam seus tipos no JSON.
+
+```bash
+sheet-cat compare anterior.ndjson atual.ndjson --fields price,stock --details --disk --json
+```
+
+`--fields` limita os campos verificados nos SKUs presentes em ambos os catálogos. A inclusão e a remoção de SKUs continuam aparecendo no resultado. `--disk` usa um índice SQLite temporário e escreve a comparação por partes, inclusive quando há muitas diferenças. Para limitar o uso de memória dos dados de entrada, use NDJSON nos dois arquivos. O SQLite está disponível por padrão no Node 22.13 ou posterior. No Node 22.12, execute o binário com `node --experimental-sqlite bin/sheet-cat.js`.
+
 ## Perfis
+
 
 O comportamento por destino mora em YAML, não em `if` espalhado pelo código. Os perfis são validados por schema (Zod) e podem herdar uns dos outros.
 
@@ -260,6 +283,8 @@ CAM-001-P,CAM-001,Camiseta Básica,,Malha & Cia,Roupas > Camisetas,49.9,69.9,,10
 
 `linha` é a linha física do arquivo original. No JSON, `valor` contém o texto antes da normalização. No CSV, campos de texto que podem ser interpretados como fórmulas recebem um apóstrofo inicial. A mesma proteção vale para catálogos CSV.
 
+Com `--check-columns`, registros com campos a mais ou a menos recebem o código `column_count`. O motivo informa as duas contagens e o relatório JSON também as inclui em `campos_esperados` e `campos_encontrados`. Sem a opção, a leitura continua tolerante.
+
 ## Exit codes e uso em CI
 
 | Código | Significado |
@@ -274,6 +299,8 @@ Saída colorida só em terminal; limpa quando redirecionada. Respeita [`NO_COLOR
 sheet-cat convert produtos.csv -m vtex -q | jq '.[].Skus | length'
 sheet-cat validate produtos.xlsx --map cliente-x.yml --strict --report erros.csv || exit 1
 ```
+
+`validate --json` também responde em JSON quando faltam colunas obrigatórias ou a entrada não pode ser aberta. Campos obrigatórios ausentes aparecem em `missingColumns` com código de saída `1`. Falhas de leitura e configuração detectadas pelo comando retornam `ok: false`, uma mensagem em `error` e código `2`.
 
 ## API programática
 
@@ -301,7 +328,11 @@ Peças menores também são públicas: `normalizePrice`, `normalizeWeight`, `isV
 
 ## Desempenho
 
-O pipeline lê e escreve por streaming. A validação de unicidade retém os SKUs já vistos, o leitor XLSX pode manter strings compartilhadas em cache e usar arquivos temporários, e o agrupamento acumula os produtos válidos. O benchmark (`npm run bench`) gera 100 mil linhas, converte com o **binário real** e mede o pico RSS. O job de CI verifica o limite de 300 MiB em CSV, CSV agrupado e XLSX.
+O pipeline lê e escreve por streaming. A validação de unicidade retém os SKUs já vistos, o leitor XLSX pode manter strings compartilhadas em cache e usar arquivos temporários, e o agrupamento acumula os produtos válidos. O benchmark gera 100 mil linhas, mede o pico RSS do binário e imprime o hash do catálogo. A CI verifica o limite de 300 MiB em CSV simples, CSV agrupado e XLSX com texto inline e strings compartilhadas. Ela executa o conversor com `--heap-limit 96`, que aplica `--max-old-space-size=96` ao processo Node medido. `--repeat` confirma que as saídas são idênticas entre tentativas.
+
+```bash
+npm run bench -- --format xlsx --shared-strings --heap-limit 96 --repeat 2
+```
 
 | Cenário (100 mil linhas, 18 colunas) | Tempo | Pico RSS | Pico heap |
 |---------------------------------------|------:|---------:|----------:|
@@ -345,13 +376,31 @@ npm ci
 npm test               # vitest (unit, integração com snapshot, CLI em processo e via execa)
 npm run coverage       # mínimo de 85% em cada métrica
 npm run typecheck
+npm run lint           # Oxlint
 npm run build          # tsup → dist/ (ESM)
+npm run pack:release   # tarball com as dependências XLSX resolvidas pelo lockfile
 npm run bench          # benchmark de memória, 100 mil linhas
 npm run dev -- inspect tests/fixtures/dirty.csv
 ```
 
 - `tests/fixtures/` tem planilhas de exemplo (limpa, suja em Windows-1252, cabeçalhos acentuados/torturados, XLSX com várias abas); regenere com `npx tsx scripts/make-fixtures.ts`.
 - A demo do topo é gravada executando a CLI de verdade: `npm run build && npx tsx scripts/record-demo.ts` gera `docs/demo.cast`; o GIF sai com [agg](https://github.com/asciinema/agg): `agg --font-size 16 --theme monokai --idle-time-limit 3 docs/demo.cast docs/demo.gif`.
+
+## Versionamento e builds
+
+Consulte o [histórico de versões](CHANGELOG.md) para ver as mudanças incluídas em cada versão.
+
+`package.json` define a versão do projeto em SemVer. Ao concluir um conjunto de alterações, execute o comando correspondente antes de abrir o PR:
+
+| Comando | Quando usar |
+|---------|-------------|
+| `npm run version:patch` | Correções, documentação ou manutenção compatível. |
+| `npm run version:minor` | Funcionalidade nova compatível. |
+| `npm run version:major` | Mudança incompatível. |
+
+Os comandos atualizam `package.json` e `package-lock.json` automaticamente e deixam os arquivos no diretório de trabalho para revisão. A CI verifica se os dois arquivos concordam e exige que a versão do PR seja superior à da branch de destino.
+
+O executável informa a versão e o identificador do build em `sheet-cat --version`. Um build local usa o timestamp em milissegundos, como `0.1.1+build.local.1790000000000`. A CI usa o número da execução e da tentativa, como `0.1.1+build.ci.42.1`, verifica esse valor após instalar o tarball em um diretório limpo e disponibiliza o pacote validado como artefato do workflow. A versão do manifesto usa o formato `MAJOR.MINOR.PATCH`.
 
 ### Fora de escopo (v1)
 
@@ -360,9 +409,9 @@ npm run dev -- inspect tests/fixtures/dirty.csv
 
 ## Status
 
-A CLI inclui os quatro comandos, perfis YAML, auto-map, normalização, validação, agrupamento, quatro formatos de catálogo e relatórios CSV e JSON. A demo acompanha o código. A CI contém testes com cobertura, instalação do pacote gerado por `npm pack` e três cenários de benchmark.
+A CLI inclui conversão, validação, inspeção, criação de perfis e comparação de catálogos. A demo acompanha o código. A CI contém lint, testes com cobertura, auditoria da instalação do tarball e quatro cenários de benchmark.
 
-A publicação no npm e a divulgação externa ficam para uma decisão futura. A instalação da cópia de desenvolvimento usa o lockfile. Ao instalar o tarball em outro projeto, o npm resolve as dependências desse projeto e aplica os overrides do pacote raiz.
+A publicação no npm e a divulgação externa ficam para uma decisão futura. A instalação de desenvolvimento usa o lockfile. Para distribuir o tarball, use `npm run pack:release` após o build. Esse comando inclui a árvore do ExcelJS resolvida pelo lockfile, com as versões de `glob`, `unzipper` e `uuid` escolhidas pelos overrides. O smoke test instala esse tarball em um projeto separado e audita a árvore resultante.
 
 ## Licença
 
