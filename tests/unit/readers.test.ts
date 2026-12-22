@@ -71,6 +71,18 @@ describe('detecção', () => {
 });
 
 describe('CSV reader', () => {
+  it.each(['utf-16le', 'utf-16be'])('lê células acentuadas e números de linha em %s com BOM', async (encoding) => {
+    const path = join(tmp.path, `bom-${encoding}.csv`);
+    writeFileSync(path, iconv.encode('SKU;Nome\r\nA;"Café\r\nEspecial"\r\n\r\nB;Açúcar\r\n', encoding, { addBOM: true }));
+    const source = await openSheet(path);
+    expect(source.meta).toMatchObject({ encoding, delimiter: ';' });
+    const rows = await collect(source);
+    expect(rows).toEqual([
+      { line: 2, values: { SKU: 'A', Nome: 'Café\r\nEspecial' } },
+      { line: 5, values: { SKU: 'B', Nome: 'Açúcar' } },
+    ]);
+  });
+
   it('lê CSV Windows-1252 com ponto e vírgula, pula linhas em branco e informa a linha de início', async () => {
     const source = await openSheet(fixture('dirty.csv'));
     expect(source.meta).toMatchObject({ format: 'csv', encoding: 'windows-1252', delimiter: ';', headerLine: 1 });

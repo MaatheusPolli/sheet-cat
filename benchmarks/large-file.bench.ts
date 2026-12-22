@@ -7,13 +7,13 @@
  *   npm run bench -- --rows 200000 --limit 300 --format xlsx
  */
 import ExcelJS from 'exceljs';
-import { createWriteStream, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createWriteStream, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { execa } from 'execa';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ean13CheckDigit } from '../src/validate/rules/ean.ts';
 
@@ -27,10 +27,23 @@ const { values } = parseArgs({
     limit: { type: 'string', default: '300' },
     format: { type: 'string', default: 'csv' },
     group: { type: 'boolean', default: false },
+    'shared-strings': { type: 'boolean', default: false },
+    repeat: { type: 'string', default: '1' },
+    'heap-limit': { type: 'string' },
   },
 });
 const ROWS = Number(values.rows);
 const LIMIT_MB = Number(values.limit);
+const repeats = Number(values.repeat);
+const heapLimit = values['heap-limit'] === undefined ? undefined : Number(values['heap-limit']);
+if (!Number.isSafeInteger(ROWS) || ROWS < 1 || !Number.isFinite(LIMIT_MB) || LIMIT_MB <= 0
+  || !Number.isSafeInteger(repeats) || repeats < 1) throw new Error('use --rows e --repeat inteiros positivos e --limit positivo');
+if (!['csv', 'xlsx'].includes(values.format) || (values['shared-strings'] && values.format !== 'xlsx')) {
+  throw new Error('use --format csv ou xlsx; --shared-strings exige --format xlsx');
+}
+if (heapLimit !== undefined && (!Number.isSafeInteger(heapLimit) || heapLimit < 1)) {
+  throw new Error('use --heap-limit com um inteiro positivo em MiB');
+}
 const dir = mkdtempSync(join(tmpdir(), 'sheet-cat-bench-'));
 
 const HEADERS = ['SKU', 'SKU Pai', 'Nome', 'Descrição', 'Marca', 'Categoria', 'Preço', 'Preço de Lista', 'Estoque', 'EAN', 'NCM', 'Peso', 'Altura', 'Largura', 'Comprimento', 'Ativo', 'Cor', 'Tamanho'];
@@ -53,7 +66,7 @@ async function generateCsv(path: string): Promise<void> {
 }
 
 async function generateXlsx(path: string): Promise<void> {
-  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ filename: path, useSharedStrings: false });
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ filename: path, useSharedStrings: values['shared-strings'] });
   const sheet = workbook.addWorksheet('Produtos');
   sheet.addRow(HEADERS).commit();
   for (let i = 0; i < ROWS; i++) sheet.addRow(row(i)).commit();
@@ -61,33 +74,37 @@ async function generateXlsx(path: string): Promise<void> {
   await workbook.commit();
 }
 
-const input = join(dir, `large.${values.format}`);
-console.log(`gerando ${ROWS.toLocaleString('pt-BR')} linhas (${values.format})...`);
-await (values.format === 'xlsx' ? generateXlsx(input) : generateCsv(input));
-console.log(`arquivo: ${(statSync(input).size / 1024 / 1024).toFixed(1)} MB`);
+try {
+  const input = join(dir, `large.${values.format}`);
+  console.log(`gerando ${ROWS.toLocaleString('pt-BR')} linhas (${values.format})...`);
+  await (values.format === 'xlsx' ? generateXlsx(input) : generateCsv(input));
+  console.log(`arquivo: ${(statSync(input).size / 1024 / 1024).toFixed(1)} MiB`);
 
-const output = join(dir, 'large.json');
-const args = [BIN, 'convert', input, '--out', output, '--report', join(dir, 'large-erros.csv'), '--force', '--quiet'];
-if (values.group) args.push('--group-by');
-const started = performance.now();
-const child = await execa('node', ['--import', pathToFileURL(PROBE).href, ...args],{ reject: false, env: { NO_COLOR: '1' } });
-const seconds = (performance.now() - started) / 1000;
-const match = child.stderr.match(/__MEMORY__ (.+)/);
-if (!match || child.exitCode !== 0) {
-  console.error(child.stderr);
-  throw new Error(`a conversão falhou (exit ${child.exitCode})`);
+  const output = join(dir, 'large.json');
+  const args = [BIN, 'convert', input, '--out', output, '--report', join(dir, 'large-erros.csv'), '--force', '--quiet'];
+  if (values.group) args.push('--group-by');
+  let digest: string | undefined;
+  const nodeOptions = heapLimit === undefined ? [] : [`--max-old-space-size=${heapLimit}`];
+  for (let attempt = 1; attempt <= repeats; attempt++) {
+    const started = performance.now();
+    const child = await execa(process.execPath, [...nodeOptions, '--import', pathToFileURL(PROBE).href, ...args], { reject: false, env: { NO_COLOR: '1' } });
+    const seconds = (performance.now() - started) / 1000;
+    const match = child.stderr.match(/__MEMORY__ (.+)/);
+    if (!match || child.exitCode !== 0) throw new Error(`a conversão falhou (exit ${child.exitCode}): ${child.stderr}`);
+    const { peakRss, peakHeap } = JSON.parse(match[1]!) as { peakRss: number; peakHeap: number };
+    const contents = readFileSync(output);
+    const outputDigest = createHash('sha256').update(contents).digest('hex');
+    if (digest && outputDigest !== digest) throw new Error('o catálogo mudou entre tentativas');
+    digest = outputDigest;
+    const written = (JSON.parse(contents.toString('utf8')) as unknown[]).length;
+    const rss = peakRss / 1024 / 1024;
+    console.log(`${attempt}/${repeats} · ${written} entradas · ${seconds.toFixed(2)}s · RSS ${rss.toFixed(1)} MiB · heap ${(peakHeap / 1024 / 1024).toFixed(1)} MiB`);
+    if (rss > LIMIT_MB) {
+      console.error(`✖ pico de memória acima de ${LIMIT_MB} MiB`);
+      process.exitCode = 1;
+    }
+  }
+  console.log(`SHA-256 do catálogo: ${digest}`);
+} finally {
+  if (!process.env.KEEP_BENCH_FILES) rmSync(dir, { recursive: true, force: true });
 }
-const { peakRss, peakHeap } = JSON.parse(match[1]!) as { peakRss: number; peakHeap: number };
-const summary = { rows: ROWS, written: (JSON.parse(readFileSync(output, 'utf8')) as unknown[]).length };
-const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
-
-console.log(`linhas: ${ROWS} · entradas no catálogo: ${summary.written}`);
-console.log(`tempo: ${seconds.toFixed(2)}s (${Math.round(summary.rows / seconds).toLocaleString('pt-BR')} linhas/s)`);
-console.log(`pico RSS: ${mb(peakRss)} MB · pico heap: ${mb(peakHeap)} MB · limite: ${LIMIT_MB} MB`);
-if (!process.env.KEEP_BENCH_FILES) rmSync(dir, { recursive: true, force: true });
-
-if (peakRss / 1024 / 1024 > LIMIT_MB) {
-  console.error(`✖ pico de memória acima do limite (${mb(peakRss)} MB > ${LIMIT_MB} MB)`);
-  process.exit(1);
-}
-console.log('✔ dentro do limite de memória');

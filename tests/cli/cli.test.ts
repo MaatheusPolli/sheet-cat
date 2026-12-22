@@ -17,11 +17,21 @@ const cli = (args: string[], env: Record<string, string> = {}) =>
   execa('node', [BIN, ...args], { reject: false, env: { NO_COLOR: '1', ...env }, extendEnv: true });
 
 describe('binário sheet-cat', () => {
+  it('usa SQLite pelo executável distribuído quando --disk está ativo', async () => {
+    const before = join(tmp.path, 'disk-bin-before.ndjson');
+    const after = join(tmp.path, 'disk-bin-after.ndjson');
+    writeFileSync(before, '{"sku":"A","price":10}\n');
+    writeFileSync(after, '{"sku":"A","price":20}\n');
+    const { exitCode, stdout } = await cli(['compare', before, after, '--disk', '--fields', 'price', '--json', '--fail-on-diff']);
+    expect(exitCode).toBe(1);
+    expect(JSON.parse(stdout).changed).toEqual([{ sku: 'A', fields: ['price'] }]);
+  });
+
   it('--help documenta tudo e sai com 0', async () => {
     const { exitCode, stdout } = await cli(['--help']);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('Uso: sheet-cat');
-    for (const cmd of ['convert', 'validate', 'inspect', 'init-profile']) expect(stdout).toContain(cmd);
+    for (const cmd of ['convert', 'validate', 'compare', 'inspect', 'init-profile']) expect(stdout).toContain(cmd);
   });
 
   it('convert --help lista as opções principais', async () => {
@@ -32,9 +42,13 @@ describe('binário sheet-cat', () => {
     }
   });
 
-  it('--version imprime a versão do package.json', async () => {
+  it('--version imprime a versão do pacote e o identificador do build', async () => {
     const { stdout } = await cli(['--version']);
-    expect(stdout.trim()).toBe(pkg.version);
+    const buildId = process.env.SHEET_CAT_BUILD_ID;
+    const [version, build] = stdout.trim().split('+');
+    expect(version).toBe(pkg.version);
+    if (buildId) expect(build).toBe(`build.${buildId}`);
+    else expect(build).toMatch(/^build\.local\.\d+$/);
   });
 
   it('inspect imprime as colunas', async () => {
