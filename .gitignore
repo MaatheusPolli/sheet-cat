@@ -1,4 +1,4 @@
-﻿# Ignorar planejamentos locais
+# Ignorar planejamentos locais
 planejamento.md
 Catalogo-ideias.md
 Curriculo.md
@@ -43,3 +43,6 @@ docs/post-linkedin.md
 
 # Documentação interna: não versionar
 docs/
+
+# Cache de testes de instalacao local
+.smoke-local/

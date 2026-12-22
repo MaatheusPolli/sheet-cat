@@ -8,9 +8,30 @@ on:
 permissions:
   contents: read
 
+env:
+  SHEET_CAT_BUILD_ID: ci.${{ github.run_number }}.${{ github.run_attempt }}
+
 jobs:
+  version:
+    name: versão do projeto
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm run version:check
+      - name: Exigir incremento de versão no pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run version:check -- "$BASE_SHA"
+
   test:
     name: test (node ${{ matrix.node }})
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -23,6 +44,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
       - name: Testes + cobertura (mínimo 85%)
@@ -30,17 +52,38 @@ jobs:
         env:
           SKIP_BUILD: '1'
       - name: Smoke test do pacote (npx em diretório limpo)
+        id: package
         run: |
-          npm pack --silent
-          mkdir -p /tmp/smoke && cd /tmp/smoke
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")+build.$SHEET_CAT_BUILD_ID"
+          ARCHIVE="sheet-cat-$(node -p "require('./package.json').version").tgz"
+          npm run pack:release
+          printf 'version=%s\narchive=%s\n' "$VERSION" "$ARCHIVE" >> "$GITHUB_OUTPUT"
+          cd "$(mktemp -d)"
           npm init -y > /dev/null
-          npm install "$GITHUB_WORKSPACE"/sheet-cat-*.tgz
-          npx sheet-cat --version
+          npm install "$GITHUB_WORKSPACE/$ARCHIVE"
+          npm ls glob unzipper uuid --all
+          npm audit --omit=dev --audit-level=moderate
+          test "$(npx --no-install sheet-cat --version)" = "$VERSION"
           npx sheet-cat convert "$GITHUB_WORKSPACE/tests/fixtures/clean.csv" --map vtex --out catalogo.json
           test -s catalogo.json
+          npx --no-install sheet-cat convert "$GITHUB_WORKSPACE/tests/fixtures/products.xlsx" --sheet Produtos --out produtos.json
+          npx --no-install sheet-cat convert "$GITHUB_WORKSPACE/tests/fixtures/products.xlsx" --sheet Produtos --out produtos.ndjson
+          npx --no-install sheet-cat compare produtos.json produtos.ndjson --json --fail-on-diff > comparacao.json
+          npx --no-install sheet-cat compare produtos.json produtos.ndjson --fields price,stock --disk --json --fail-on-diff > comparacao-disco.json
+          cmp comparacao.json comparacao-disco.json
+          node -e 'const result = require("./comparacao.json"); if (result.unchanged === 0 || result.added.length || result.removed.length || result.changed.length) process.exit(1)'
+      - name: Guardar pacote validado
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-cat-${{ steps.package.outputs.version }}
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
 
   memory:
     name: benchmark de memória (100 mil linhas)
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -50,8 +93,10 @@ jobs:
           cache: npm
       - run: npm ci
       - name: CSV, 100 mil linhas, limite 300 MB
-        run: npm run bench -- --rows 100000 --limit 300
-      - name: CSV agrupando variações, limite 300 MB
-        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --group
-      - name: XLSX, 100 mil linhas, limite 300 MB
-        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --format xlsx
+        run: npm run bench -- --rows 100000 --limit 300 --heap-limit 96
+      - name: CSV agrupando variações, limite 300 MiB
+        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --group --heap-limit 96 --repeat 2
+      - name: XLSX com texto inline, limite 300 MiB
+        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --format xlsx --heap-limit 96 --repeat 2
+      - name: XLSX com strings compartilhadas, limite 300 MiB
+        run: node --experimental-strip-types benchmarks/large-file.bench.ts --rows 100000 --limit 300 --format xlsx --shared-strings --heap-limit 96 --repeat 2
