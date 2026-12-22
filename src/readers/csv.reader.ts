@@ -21,8 +21,8 @@ async function readSample(path: string): Promise<Buffer> {
 
 interface ParsedRecord {
   record: string[];
-  /** `lines` = última linha do registro; `empty_lines` = linhas em branco puladas até aqui. */
-  info: { lines: number; empty_lines: number };
+  /** `empty_lines` = linhas em branco puladas até aqui. */
+  info: { empty_lines: number };
 }
 
 function isBlank(record: string[]): boolean {
@@ -57,9 +57,13 @@ export async function openCsv(path: string, options: ReadOptions = {}): Promise<
     async next(): Promise<IteratorResult<ParsedRecord & { line: number }>> {
       const next = await records.next();
       if (next.done) return next;
-      const { info } = next.value;
+      const { info, record } = next.value;
       const line = lastLine + 1 + (info.empty_lines - lastEmpty);
-      lastLine = info.lines;
+      // O csv-parse conta CR e LF separadamente dentro de campos entre aspas.
+      lastLine = line;
+      for (const field of record) {
+        if (/[\r\n]/.test(field)) lastLine += field.match(/\r\n|[\r\n]/g)!.length;
+      }
       lastEmpty = info.empty_lines;
       return { done: false, value: { ...next.value, line } };
     },
@@ -102,7 +106,11 @@ export async function openCsv(path: string, options: ReadOptions = {}): Promise<
           headers.forEach((h, i) => {
             values[h] = record[i] ?? null;
           });
-          yield { line, values };
+          const row: RawRow = { line, values };
+          if (options.checkColumns && record.length !== headers.length) {
+            row.columnCount = { expected: headers.length, actual: record.length };
+          }
+          yield row;
         }
       } finally {
         await close();

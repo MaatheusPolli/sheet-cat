@@ -34,7 +34,7 @@ export function createValidator(profile: ValidatorProfile, extraRules: Rule[] = 
   return {
     validate(row) {
       const product: Partial<Record<ProductField, FieldValue>> = {};
-      const issues: ValidationIssue[] = [];
+      const issues: Array<ValidationIssue & { field: ProductField }> = [];
       const invalidFields = new Set<ProductField>();
       const rawValue = (field: ProductField): CellValue | undefined => {
         const raw = row.fields[field];

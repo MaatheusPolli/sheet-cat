@@ -19,6 +19,7 @@ export interface SourceOptions {
   sheet?: string;
   encoding?: string;
   delimiter?: string;
+  checkColumns?: boolean;
 }
 
 export interface MappingOptions extends SourceOptions {
@@ -39,6 +40,7 @@ export function addMappingOptions(cmd: Command): Command {
     cmd
       .option('-m, --map <perfil>', `perfil de colunas: ${BUILTIN_PROFILES.join(', ')} ou caminho .yml`, 'generic')
       .option('--auto-map', 'detecta o mapeamento de colunas por similaridade (pede confirmação)')
+      .option('--check-columns', 'rejeita linhas CSV com quantidade de campos diferente do cabeçalho')
       .option('-y, --yes', 'aceita as sugestões do --auto-map sem perguntar'),
   );
 }
@@ -52,7 +54,7 @@ export async function openInput(ctx: CliContext, input: string, options: SourceO
   if (delimiter !== undefined && delimiter.length !== 1) {
     throw new UsageError(`delimitador inválido "${options.delimiter}": use um único caractere (ou "tab")`);
   }
-  return openSheet(resolvePath(ctx, input), { sheet: options.sheet, encoding: options.encoding, delimiter });
+  return openSheet(resolvePath(ctx, input), { sheet: options.sheet, encoding: options.encoding, delimiter, checkColumns: options.checkColumns });
 }
 
 export async function loadProfileRef(ctx: CliContext, ref = 'generic'): Promise<Profile> {

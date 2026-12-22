@@ -9,13 +9,16 @@ export type IssueCode =
   | 'invalid_ean'
   | 'invalid_ncm'
   | 'negative_price'
+  | 'column_count'
   | 'list_price_below_price'
   | 'missing_column';
 
 export interface ValidationIssue {
   /** Linha na planilha original (1 = cabeçalho). */
   line: number;
-  field: ProductField;
+  field?: ProductField;
+  /** Contagens disponíveis para problemas estruturais do CSV. */
+  columnCount?: { expected: number; actual: number };
   /** Nome da coluna original da planilha, quando houver. */
   column?: string;
   value?: string;
@@ -27,6 +30,6 @@ export interface ValidationIssue {
 
 /** Formata a mensagem no padrão: linha 42, coluna "EAN": ... */
 export function formatIssue(issue: ValidationIssue): string {
-  const where = issue.column ? `coluna "${issue.column}"` : `campo ${issue.field}`;
-  return `linha ${issue.line}, ${where}: ${issue.message}`;
+  const where = issue.column ? `, coluna "${issue.column}"` : issue.field ? `, campo ${issue.field}` : '';
+  return `linha ${issue.line}${where}: ${issue.message}`;
 }

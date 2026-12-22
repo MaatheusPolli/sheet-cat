@@ -8,7 +8,7 @@ import { PRODUCT_FIELDS, type ProductField } from '../domain/product';
 import { UsageError } from '../errors';
 import { compactKey } from './similarity';
 
-export const OUTPUT_FORMATS = ['json', 'csv', 'vtex', 'tray'] as const;
+export const OUTPUT_FORMATS = ['json', 'ndjson', 'csv', 'vtex', 'tray'] as const;
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 
 const fieldEnum = z.enum(PRODUCT_FIELDS as [ProductField, ...ProductField[]]);

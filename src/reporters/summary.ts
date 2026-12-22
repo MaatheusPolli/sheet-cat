@@ -28,11 +28,16 @@ export class SummaryCollector {
     if (result.ok) s.valid++;
     else s.rejected++;
     for (const issue of issues) {
-      if (issue.severity === 'error') s.errors++;
-      else s.warnings++;
-      s.byCode[issue.code] = (s.byCode[issue.code] ?? 0) + 1;
-      if (s.samples.length < this.maxSamples) s.samples.push(issue);
+      this.addIssue(issue);
     }
+  }
+
+  addIssue(issue: ValidationIssue): void {
+    const s = this.summary;
+    if (issue.severity === 'error') s.errors++;
+    else s.warnings++;
+    s.byCode[issue.code] = (s.byCode[issue.code] ?? 0) + 1;
+    if (s.samples.length < this.maxSamples) s.samples.push(issue);
   }
 
   finish(): Summary {
@@ -50,4 +55,5 @@ export const ISSUE_LABELS: Record<IssueCode, string> = {
   negative_price: 'preço negativo',
   list_price_below_price: 'preço de lista menor que o de venda',
   missing_column: 'coluna obrigatória ausente',
+  column_count: 'quantidade de campos divergente',
 };

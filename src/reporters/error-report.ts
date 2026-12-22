@@ -16,12 +16,13 @@ function toRecord(issue: ValidationIssue) {
   return {
     linha: issue.line,
     sku: issue.sku ?? '',
-    campo: issue.field,
+    campo: issue.field ?? '',
     coluna: issue.column ?? '',
     valor: issue.value ?? '',
     severidade: issue.severity === 'error' ? 'erro' : 'aviso',
     codigo: issue.code,
     motivo: issue.message,
+    ...(issue.columnCount && { campos_esperados: issue.columnCount.expected, campos_encontrados: issue.columnCount.actual }),
   };
 }
 

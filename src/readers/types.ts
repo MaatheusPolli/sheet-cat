@@ -5,6 +5,7 @@ export interface RawRow {
   /** Número da linha na planilha original (1 = primeira linha do arquivo). */
   line: number;
   values: Record<string, CellValue>;
+  columnCount?: { expected: number; actual: number };
 }
 
 export type SheetFormat = 'csv' | 'xlsx';
@@ -28,6 +29,8 @@ export interface SheetSource {
 }
 
 export interface ReadOptions {
+  /** Registra divergências entre a quantidade de campos e o cabeçalho do CSV. */
+  checkColumns?: boolean;
   /** Força o encoding do CSV (ex.: latin1, utf-8). */
   encoding?: string;
   /** Força o delimitador do CSV. */

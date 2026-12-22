@@ -43,7 +43,11 @@ export function resolveFormat(options: Pick<ConvertOptions, 'format' | 'out'>, p
     }
     return options.format as OutputFormat;
   }
-  if (profile.output === 'json' && options.out && extname(options.out).toLowerCase() === '.csv') return 'csv';
+  if (profile.output === 'json' && options.out) {
+    const extension = extname(options.out).toLowerCase();
+    if (extension === '.csv') return 'csv';
+    if (extension === '.ndjson' || extension === '.jsonl') return 'ndjson';
+  }
   return profile.output;
 }
 

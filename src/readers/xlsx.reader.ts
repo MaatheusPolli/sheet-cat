@@ -25,7 +25,8 @@ export function toCellValue(value: unknown): CellValue {
 }
 
 function rowCells(row: ExcelRow): CellValue[] {
-  const values = Array.isArray(row.values) ? (row.values as unknown[]) : [];
+  const values = row.values;
+  if (!Array.isArray(values)) return [];
   // row.values é 1-based (índice 0 vazio) e esparso.
   const cells: CellValue[] = [];
   for (let i = 1; i < values.length; i++) cells.push(toCellValue(values[i]));

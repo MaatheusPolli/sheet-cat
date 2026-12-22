@@ -2,6 +2,7 @@ import type { CellValue } from '../readers/types';
 import { empty, isEmptyCell, value, type NormalizeResult } from './types';
 
 // Caracteres de controle (exceto quebra de linha/tab) e espaços invisíveis.
+// oxlint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‍﻿]/g;
 
 export function cellToString(input: CellValue): string {

@@ -1,7 +1,9 @@
 import { relative } from 'node:path';
 import type { Command } from 'commander';
+import { FIELD_SPECS } from '../../domain/product';
 import { processRows } from '../../pipeline';
 import { createErrorReport } from '../../reporters/error-report';
+import { SummaryCollector } from '../../reporters/summary';
 import { ExitCode, type CliContext } from '../context';
 import { assertDistinctPaths, AtomicFile } from '../output-file';
 import {
@@ -44,11 +46,30 @@ export async function runValidate(ctx: CliContext, input: string, options: Valid
   try {
     const mapping = await chooseMapping(ctx, source, profile, options);
     const missing = missingColumns(mapping, profile);
+    if (reportPath) reportFile = await AtomicFile.create(reportPath);
+    const report = reportFile && createErrorReport(resolveReportFormat(reportPath!), reportFile.stream);
     if (missing.length) {
-      reportMissingColumns(ctx, missing, profile);
+      const collector = new SummaryCollector();
+      for (const field of missing) {
+        const issue = {
+          line: source.meta.headerLine,
+          field,
+          code: 'missing_column',
+          severity: 'error',
+          message: `coluna obrigatória para ${FIELD_SPECS[field].label} ausente`,
+        } as const;
+        collector.addIssue(issue);
+        await report?.add(issue);
+      }
+      await report?.end();
+      await reportFile?.commit(options.force);
+      if (options.json) {
+        ctx.out(JSON.stringify({ ok: false, ...collector.finish(), missingColumns: missing }, null, 2));
+      } else {
+        reportMissingColumns(ctx, missing, profile);
+      }
       return ExitCode.Validation;
     }
-    if (reportPath) reportFile = await AtomicFile.create(reportPath);
     const quiet = options.quiet || options.json;
     if (!quiet) ctx.log(c.dim(`validando ${input} (${describeSource(source)}) · perfil ${profile.name}`));
 
@@ -56,7 +77,7 @@ export async function runValidate(ctx: CliContext, input: string, options: Valid
     const summary = await processRows(source.rows(), {
       profile,
       mapping,
-      report: reportFile && createErrorReport(resolveReportFormat(reportPath!), reportFile.stream),
+      report,
       onProgress: (s) => progress.update(s),
     });
     progress.done();
@@ -86,6 +107,12 @@ export function registerValidate(program: Command, ctx: CliContext, setExit: (co
     .option('--json', 'imprime o resumo em JSON no stdout')
     .option('-q, --quiet', 'só exibe o resumo se houver falha');
   addMappingOptions(cmd).action(async (input: string, options: ValidateOptions) => {
-    setExit(await runValidate(ctx, input, options));
+    try {
+      setExit(await runValidate(ctx, input, options));
+    } catch (error) {
+      if (!options.json) throw error;
+      ctx.out(JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }, null, 2));
+      setExit(ExitCode.Usage);
+    }
   });
 }
