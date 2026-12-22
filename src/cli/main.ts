@@ -3,11 +3,17 @@ import { fileURLToPath } from 'node:url';
 import { Command, CommanderError, Help } from 'commander';
 import pkg from '../../package.json';
 import { UsageError } from '../errors';
+import { registerCompare } from './commands/compare';
 import { registerConvert } from './commands/convert';
 import { registerInitProfile } from './commands/init-profile';
 import { registerInspect } from './commands/inspect';
 import { registerValidate } from './commands/validate';
 import { createContext, ExitCode, type CliIO } from './context';
+
+declare const __SHEET_CAT_BUILD_ID__: string;
+const version = typeof __SHEET_CAT_BUILD_ID__ === 'undefined'
+  ? pkg.version
+  : `${pkg.version}+build.${__SHEET_CAT_BUILD_ID__}`;
 
 const EXAMPLES = `
 Exemplos:
@@ -15,6 +21,7 @@ Exemplos:
   $ sheet-cat convert produtos.xlsx --map vtex --out catalogo.json --report erros.csv
   $ sheet-cat convert produtos.csv --auto-map --dry-run
   $ sheet-cat validate produtos.csv --map perfil.yml --strict
+  $ sheet-cat compare anterior.json atual.json --json
   $ sheet-cat init-profile meu-perfil.yml --from produtos.xlsx
 
 Exit codes: 0 sucesso · 1 erro de validação · 2 erro de uso`;
@@ -61,7 +68,7 @@ export async function main(argv: string[] = process.argv, io: CliIO = defaultIO(
   const program = new Command()
     .name('sheet-cat')
     .description('Converte planilhas de produtos (CSV/XLSX) em catálogo pronto para e-commerce.')
-    .version(pkg.version, '-v, --version', 'mostra a versão')
+    .version(version, '-v, --version', 'mostra a versão e o identificador do build')
     .helpOption('-h, --help', 'mostra a ajuda')
     .helpCommand('help [comando]', 'mostra a ajuda de um comando')
     .exitOverride()
@@ -75,6 +82,7 @@ export async function main(argv: string[] = process.argv, io: CliIO = defaultIO(
     .addHelpText('after', EXAMPLES);
 
   registerConvert(program, ctx, setExit);
+  registerCompare(program, ctx, setExit);
   registerValidate(program, ctx, setExit);
   registerInspect(program, ctx, setExit);
   registerInitProfile(program, ctx, setExit);

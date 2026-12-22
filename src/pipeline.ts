@@ -23,7 +23,19 @@ export async function* runPipeline(rows: AsyncIterable<RawRow>, options: Pipelin
   const validator = createValidator(options.profile);
   async function* valid(): AsyncGenerator<Product> {
     for await (const row of rows) {
-      const result = validator.validate(mapRow(row, options.mapping));
+      const result: RowResult = row.columnCount
+        ? {
+            ok: false,
+            line: row.line,
+            issues: [{
+              line: row.line,
+              code: 'column_count',
+              severity: 'error',
+              columnCount: row.columnCount,
+              message: `esperados ${row.columnCount.expected} campos, encontrados ${row.columnCount.actual}`,
+            }],
+          }
+        : validator.validate(mapRow(row, options.mapping));
       await options.onResult?.(result);
       if (result.ok) yield result.product;
     }

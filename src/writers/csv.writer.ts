@@ -1,15 +1,11 @@
 import { stringify } from 'csv-stringify/sync';
 import type { Writable } from 'node:stream';
-import { isProductGroup, PRODUCT_FIELDS, type CatalogEntry, type Product } from '../domain/product';
+import { PRODUCT_FIELDS, type Product } from '../domain/product';
+import { flattenEntry } from '../transform/flatten-entry';
 import { endStream, writeChunk } from './stream';
 import type { CatalogWriter } from './types';
 
-/** Achata grupos em linhas: cada variação herda os campos comuns do pai. */
-export function flattenEntry(entry: CatalogEntry): Product[] {
-  if (!isProductGroup(entry)) return [entry];
-  const { variations, sku, ...shared } = entry;
-  return variations.map((v) => ({ ...shared, ...v, parent_sku: v.parent_sku ?? sku }));
-}
+export { flattenEntry } from '../transform/flatten-entry';
 
 function cell(value: Product[keyof Product]): string | number {
   if (value === undefined) return '';
